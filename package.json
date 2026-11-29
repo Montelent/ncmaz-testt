@@ -3,25 +3,25 @@
   "private": true,
   "version": "3.1.4",
   "description": "Faust is a framework that aims to make headless WordPress as streamlined as classic WordPress for both developers and publishers.",
-"scripts": {
-  "dev": "npm run generate && concurrently \"faust dev\" \"npm run watch-codegen\"",
-  "build": "faust build",
-  "generate": "faust generatePossibleTypes",
-  "start": "faust start",
-  "codegen": "graphql-codegen",
-  "watch-codegen": "graphql-codegen -w",
-  "wc": "graphql-codegen -w",
-  "tsc": "tsc"
-},
+  "scripts": {
+    "dev": "npm run generate && concurrently \"faust dev\" \"npm run watch-codegen\"",
+    "build": "faust build",
+    "generate": "faust generatePossibleTypes",
+    "start": "faust start",
+    "codegen": "graphql-codegen",
+    "watch-codegen": "graphql-codegen -w",
+    "wc": "graphql-codegen -w",
+    "tsc": "tsc"
+  },
   "prettier": "@epic-web/config/prettier",
   "browserslist": [
-  "chrome >= 100",
-  "firefox >= 100",
-  "safari >= 15.4",
-  "edge >= 100",
-  "not dead",
-  "not op_mini all"
-],
+    "chrome >= 100",
+    "firefox >= 100",
+    "safari >= 15.4",
+    "edge >= 100",
+    "not dead",
+    "not op_mini all"
+  ],
   "dependencies": {
     "@apollo/client": "3.13.8",
     "@faustwp/blocks": "^6.1.5",
@@ -48,6 +48,7 @@
     "@tiptap/pm": "^2.3.1",
     "@tiptap/react": "^2.3.1",
     "@tiptap/starter-kit": "^2.3.1",
+    "@vercel/analytics": "^2.0.1",
     "@wordpress/style-engine": "^2.32.0",
     "autoprefixer": "^10.4.16",
     "clsx": "^2.1.1",
