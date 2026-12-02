@@ -25,6 +25,9 @@ const FEED_QUERY = gql`
 	}
 `
 
+const FEED_CACHE_CONTROL =
+	'public, s-maxage=3600, stale-while-revalidate=86400'
+
 function escapeXml(str: string): string {
 	return str
 		.replace(/&/g, '&amp;')
@@ -49,6 +52,25 @@ export default async function handler(
 	req: NextApiRequest,
 	res: NextApiResponse,
 ) {
+	res.setHeader('Content-Type', 'application/atom+xml; charset=utf-8')
+	res.setHeader('Cache-Control', FEED_CACHE_CONTROL)
+	res.setHeader('X-Content-Type-Options', 'nosniff')
+
+	if (req.method === 'HEAD') {
+		return res.status(200).end()
+	}
+
+	if (req.method !== 'GET') {
+		res.setHeader('Allow', 'GET, HEAD')
+		res.setHeader('Cache-Control', 'no-store')
+		return res.status(405).send('Method not allowed')
+	}
+
+	if (Object.keys(req.query).length > 0) {
+		res.setHeader('Cache-Control', 'no-store')
+		return res.status(400).send('Query parameters are not supported')
+	}
+
 	try {
 		const siteUrl = (process.env.NEXT_PUBLIC_URL || 'https://sammyguru.online').replace(
 			/\/$/,
@@ -67,7 +89,7 @@ export default async function handler(
 
 		const entries = posts
 			.map((post: any) => {
-				const link = `\( {siteUrl} \){post.uri || ''}`
+				const link = `${siteUrl}${post.uri || ''}`
 				const desc = stripHtml(post.excerpt || '')
 				return `
   <entry>
@@ -76,8 +98,7 @@ export default async function handler(
     <id>${escapeXml(link)}</id>
     <updated>${toIso(post.modifiedGmt || post.dateGmt)}</updated>
     <published>${toIso(post.dateGmt)}</published>
-    **Summary:**
-${escapeXml(desc)}
+    <summary>${escapeXml(desc)}</summary>
     ${
 			post.author?.node?.name
 				? `<author><name>${escapeXml(post.author.node.name)}</name></author>`
@@ -92,17 +113,16 @@ ${escapeXml(desc)}
   <title>${escapeXml(title)}</title>
   <link href="${escapeXml(siteUrl)}" />
   <link href="${escapeXml(siteUrl)}/api/feeds/feed.atom" rel="self" />
-  <updated>${new Date().toISOString()}</updated>
+  <updated>${posts[0] ? toIso(posts[0].modifiedGmt || posts[0].dateGmt) : new Date().toISOString()}</updated>
   <id>${escapeXml(siteUrl)}/</id>
   <subtitle>${escapeXml(description)}</subtitle>
   ${entries}
 </feed>`
 
-		res.setHeader('Content-Type', 'application/atom+xml; charset=utf-8')
-		res.setHeader('Cache-Control', 's-maxage=600, stale-while-revalidate')
-		res.status(200).send(xml)
+		return res.status(200).send(xml)
 	} catch (e) {
 		console.error('Atom feed error', e)
-		res.status(500).send('Failed to generate Atom feed')
+		res.setHeader('Cache-Control', 'no-store')
+		return res.status(500).send('Failed to generate Atom feed')
 	}
 }
