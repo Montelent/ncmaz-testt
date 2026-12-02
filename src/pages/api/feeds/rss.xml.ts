@@ -34,6 +34,9 @@ const FEED_QUERY = gql`
 	}
 `
 
+const FEED_CACHE_CONTROL =
+	'public, s-maxage=3600, stale-while-revalidate=86400'
+
 function escapeXml(str: string): string {
 	return str
 		.replace(/&/g, '&amp;')
@@ -58,6 +61,25 @@ export default async function handler(
 	req: NextApiRequest,
 	res: NextApiResponse,
 ) {
+	res.setHeader('Content-Type', 'application/rss+xml; charset=utf-8')
+	res.setHeader('Cache-Control', FEED_CACHE_CONTROL)
+	res.setHeader('X-Content-Type-Options', 'nosniff')
+
+	if (req.method === 'HEAD') {
+		return res.status(200).end()
+	}
+
+	if (req.method !== 'GET') {
+		res.setHeader('Allow', 'GET, HEAD')
+		res.setHeader('Cache-Control', 'no-store')
+		return res.status(405).send('Method not allowed')
+	}
+
+	if (Object.keys(req.query).length > 0) {
+		res.setHeader('Cache-Control', 'no-store')
+		return res.status(400).send('Query parameters are not supported')
+	}
+
 	try {
 		const siteUrl = (
 			process.env.NEXT_PUBLIC_URL || 'https://sammyguru.online'
@@ -138,21 +160,19 @@ export default async function handler(
 			'</description>\n' +
 			'    <language>en</language>\n' +
 			'    <lastBuildDate>' +
-			new Date().toUTCString() +
+			(posts[0] ? toRfc822(posts[0].modifiedGmt || posts[0].dateGmt) : new Date().toUTCString()) +
 			'</lastBuildDate>\n' +
 			'    <atom:link href="' +
 			escapeXml(siteUrl + '/api/feeds/rss.xml') +
 			'" rel="self" type="application/rss+xml" />\n' +
 			items +
-			'\n' +
-			'  </channel>\n' +
+			'\n  </channel>\n' +
 			'</rss>'
 
-		res.setHeader('Content-Type', 'application/rss+xml; charset=utf-8')
-		res.setHeader('Cache-Control', 's-maxage=600, stale-while-revalidate')
-		res.status(200).send(xml)
+		return res.status(200).send(xml)
 	} catch (e) {
 		console.error('RSS feed error', e)
-		res.status(500).send('Failed to generate RSS feed')
+		res.setHeader('Cache-Control', 'no-store')
+		return res.status(500).send('Failed to generate RSS feed')
 	}
 }
