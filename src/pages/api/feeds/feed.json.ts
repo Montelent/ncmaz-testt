@@ -29,6 +29,9 @@ const FEED_QUERY = gql`
 	}
 `
 
+const FEED_CACHE_CONTROL =
+	'public, s-maxage=3600, stale-while-revalidate=86400'
+
 function stripHtml(html: string): string {
 	return html.replace(/<[^>]*>/g, '').trim()
 }
@@ -44,6 +47,27 @@ export default async function handler(
 	req: NextApiRequest,
 	res: NextApiResponse,
 ) {
+	res.setHeader('Content-Type', 'application/feed+json; charset=utf-8')
+	res.setHeader('Cache-Control', FEED_CACHE_CONTROL)
+	res.setHeader('X-Content-Type-Options', 'nosniff')
+
+	if (req.method === 'HEAD') {
+		return res.status(200).end()
+	}
+
+	if (req.method !== 'GET') {
+		res.setHeader('Allow', 'GET, HEAD')
+		res.setHeader('Cache-Control', 'no-store')
+		return res.status(405).json({ error: 'Method not allowed' })
+	}
+
+	// Feed output is independent of query parameters. Reject them so callers
+	// cannot create unlimited distinct CDN cache keys with cache-busting URLs.
+	if (Object.keys(req.query).length > 0) {
+		res.setHeader('Cache-Control', 'no-store')
+		return res.status(400).json({ error: 'Query parameters are not supported' })
+	}
+
 	try {
 		const siteUrl = (process.env.NEXT_PUBLIC_URL || 'https://sammyguru.online').replace(
 			/\/$/,
@@ -63,7 +87,7 @@ export default async function handler(
 			description:
 				data?.generalSettings?.description || 'Latest posts from SammyGuru',
 			items: (data?.posts?.nodes || []).map((post: any) => {
-				const url = `\( {siteUrl} \){post.uri || ''}`
+				const url = `${siteUrl}${post.uri || ''}`
 				return {
 					id: url,
 					url,
@@ -78,11 +102,10 @@ export default async function handler(
 			}),
 		}
 
-		res.setHeader('Content-Type', 'application/feed+json; charset=utf-8')
-		res.setHeader('Cache-Control', 's-maxage=600, stale-while-revalidate')
-		res.status(200).json(feed)
+		return res.status(200).json(feed)
 	} catch (e) {
 		console.error('JSON feed error', e)
-		res.status(500).json({ error: 'Failed to generate JSON feed' })
+		res.setHeader('Cache-Control', 'no-store')
+		return res.status(500).json({ error: 'Failed to generate JSON feed' })
 	}
 }
