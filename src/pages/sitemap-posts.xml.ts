@@ -1,6 +1,6 @@
 import type { GetServerSideProps } from 'next'
 import {
-	SITE_URL,
+	absoluteSiteUrl,
 	fetchContentNodes,
 	isExcludedPath,
 	renderUrlset,
@@ -16,7 +16,7 @@ export const getServerSideProps: GetServerSideProps = async (ctx) => {
 	const entries = nodes
 		.filter((n) => n.uri && !isExcludedPath(n.uri))
 		.map((n) => ({
-			loc: `${SITE_URL}${n.uri}`,
+			loc: absoluteSiteUrl(n.uri!),
 			lastmod: toIso(n.modifiedGmt),
 		}))
 
