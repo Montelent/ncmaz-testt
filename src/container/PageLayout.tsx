@@ -32,13 +32,44 @@ const PageLayout: FC<Props> = ({
 	pageDescription,
 	disableDefaultSeo = false,
 }) => {
+	const router = useRouter()
+	const rawPath = router.asPath.split(/[?#]/)[0] || '/'
+	const cleanPath = rawPath.replace(/\/+$/, '') || '/'
+	const canonicalPath = cleanPath === '/' ? '/' : cleanPath + '/'
+	const siteUrl = (process.env.NEXT_PUBLIC_URL || 'https://samsverge.cc').replace(/\/$/, '')
+	const canonicalUrl = siteUrl + canonicalPath
+
+	const hasSearchOrFilterQuery =
+		/[?&](search|categoryIn|tagIn|authorIn|after|before|first|last|field|order)=/.test(
+			router.asPath,
+		)
+	const isSearchPage =
+		router.pathname.startsWith('/search') ||
+		(router.pathname === '/authors/[[...search]]' && !!router.query.search)
+	const isPrivatePage = [
+		'/dashboard',
+		'/readinglist',
+		'/login',
+		'/sign-up',
+		'/reset-password',
+		'/preview',
+		'/submission',
+	].some((path) => cleanPath === path || cleanPath.startsWith(path + '/'))
+	const noindex = isSearchPage || isPrivatePage || hasSearchOrFilterQuery
+	const defaultTitle = pageTitle
+		? `${pageTitle} - ${generalSettings?.title || 'SamsVerge'}`
+		: generalSettings?.title || 'SamsVerge'
+
 	return (
 		<>
 			{!disableDefaultSeo && (
 				<SEO
-					title={pageTitle ? pageTitle + ' - ' + (generalSettings?.title || 'SamsVerge') : generalSettings?.title || 'SamsVerge'}
+					title={defaultTitle}
 					description={pageDescription || generalSettings?.description || ''}
 					imageUrl={pageFeaturedImageUrl}
+					url={canonicalUrl}
+					canonicalUrl={canonicalUrl}
+					noindex={noindex}
 				/>
 			)}
 
