@@ -1,5 +1,6 @@
 import SEO from '@/components/SEO/SEO'
 import React, { FC } from 'react'
+import { useRouter } from 'next/router'
 import SiteHeader from './SiteHeader'
 import Footer from '@/components/Footer/Footer'
 import { FragmentType } from '@/__generated__'
@@ -35,7 +36,7 @@ const PageLayout: FC<Props> = ({
 		<>
 			{!disableDefaultSeo && (
 				<SEO
-					title={(pageTitle || '') + ' - ' + (generalSettings?.title || '')}
+					title={pageTitle ? pageTitle + ' - ' + (generalSettings?.title || 'SamsVerge') : generalSettings?.title || 'SamsVerge'}
 					description={pageDescription || generalSettings?.description || ''}
 					imageUrl={pageFeaturedImageUrl}
 				/>
