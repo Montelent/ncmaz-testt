@@ -46,8 +46,8 @@ function frontendHostname(): string {
 /**
  * Force public URLs onto NEXT_PUBLIC_URL.
  * Rank Math / WP often still emit old domains (e.g. previous Site Address).
- * Any host that is not the current frontend is rewritten to frontend + path.
- * /wp-content/ media stays on the CMS host.
+ * Only the site's known frontend/CMS hosts are normalized. External sources
+ * and social profile URLs must remain external.
  */
 function toFrontendUrl(url?: string | null): string | undefined {
 	if (!url) return undefined
@@ -233,7 +233,11 @@ function walkAndFix(node: unknown, realImage: string): unknown {
 		const rewritten = toFrontendUrl(String(obj['@id']))
 		if (rewritten) obj['@id'] = rewritten
 	}
-	if (typeof obj.name === 'string') {
+	const schemaTypes = Array.isArray(obj['@type']) ? obj['@type'] : [obj['@type']]
+	if (
+		typeof obj.name === 'string' &&
+		schemaTypes.some((type) => ['Organization', 'NewsMediaOrganization', 'WebSite'].includes(String(type)))
+	) {
 		obj.name = toFrontendSiteName(obj.name)
 	}
 	for (const key of Object.keys(obj)) {
@@ -329,11 +333,7 @@ export default function RankMathHead({
 	const ogImage = resolveImageUrl(imageUrl || null)
 	const siteName = toFrontendSiteName(seo.openGraph?.siteName) || 'SamsVerge'
 	const ogType =
-		seo.openGraph?.type === 'article' || seo.openGraph?.type === 'Article'
-			? 'article'
-			: seo.openGraph?.type === 'website'
-				? 'website'
-				: 'website'
+		seo.openGraph?.type?.toLowerCase() === 'article' ? 'article' : 'website'
 	const twitterCard = (seo.openGraph?.twitterMeta?.card || '').toUpperCase()
 	const extracted = extractJsonLd(seo.jsonLd?.raw || null)
 	const jsonLdFinal = extracted
