@@ -195,7 +195,7 @@ const Component: FaustTemplate<GetPostSiglePageQuery> = (props) => {
 
 	return (
 		<>
-			<RankMathHead seo={rankMathSeo} imageUrl={imageUrl} />
+			<RankMathHead seo={rankMathSeo} imageUrl={imageUrl} canonicalUrl={fallbackCanonical} />
 
 			<PageLayout
 				headerMenuItems={props.data?.primaryMenuItems?.nodes || []}
