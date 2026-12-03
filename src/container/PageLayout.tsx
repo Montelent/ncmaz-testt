@@ -46,6 +46,7 @@ const PageLayout: FC<Props> = ({
 	const isSearchPage =
 		router.pathname.startsWith('/search') ||
 		(router.pathname === '/authors/[[...search]]' && !!router.query.search)
+	const isAuthorArchive = router.pathname === '/author/[slug]'
 	const isPrivatePage = [
 		'/dashboard',
 		'/readinglist',
@@ -55,7 +56,7 @@ const PageLayout: FC<Props> = ({
 		'/preview',
 		'/submission',
 	].some((path) => cleanPath === path || cleanPath.startsWith(path + '/'))
-	const noindex = isSearchPage || isPrivatePage || hasSearchOrFilterQuery
+	const noindex = isSearchPage || isPrivatePage || isAuthorArchive || hasSearchOrFilterQuery
 	const defaultTitle = pageTitle
 		? `${pageTitle} - ${generalSettings?.title || 'SamsVerge'}`
 		: generalSettings?.title || 'SamsVerge'
