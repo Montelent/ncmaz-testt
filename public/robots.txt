@@ -1,9 +1,9 @@
-# https://samsverge.cc/robots.txt
+# SamsVerge crawler policy
+# Public editorial content is crawlable by default, including AI search crawlers.
+# Private application routes and API endpoints are excluded from search crawling.
 
 User-agent: *
 Allow: /
-
-# Private / app areas (do not index)
 Disallow: /dashboard
 Disallow: /dashboard/
 Disallow: /preview
@@ -17,23 +17,6 @@ Disallow: /readinglist
 Disallow: /api/
 Disallow: /ncmaz_for_ncmazfc_preview_blocks
 
-User-agent: Googlebot
-Allow: /
-Disallow: /dashboard
-Disallow: /dashboard/
-Disallow: /preview
-Disallow: /preview/
-Disallow: /submission
-Disallow: /submission/
-Disallow: /login
-Disallow: /sign-up
-Disallow: /reset-password
-Disallow: /readinglist
-Disallow: /api/
-
-# Sitemaps
 Sitemap: https://samsverge.cc/sitemap.xml
-Sitemap: https://samsverge.cc/sitemap-news.xml
 
-# LLM-friendly site summary
-# https://samsverge.cc/llms.txt
+# Machine-readable editorial overview: https://samsverge.cc/llms.txt
