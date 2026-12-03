@@ -10,7 +10,7 @@ export const SITE_URL = (
 export function absoluteSiteUrl(uri: string): string {
 	const path = uri.startsWith('/') ? uri : '/' + uri
 	const cleanPath = path.split(/[?#]/)[0] || '/'
-	const normalizedPath = cleanPath === '/' ? '/' : cleanPath.replace(/\\/+$/, '') + '/'
+	const normalizedPath = cleanPath === '/' ? '/' : cleanPath.replace(/\/+$/, '') + '/'
 	return SITE_URL + normalizedPath
 }
 
