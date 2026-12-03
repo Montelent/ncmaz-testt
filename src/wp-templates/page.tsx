@@ -18,7 +18,7 @@ const Page: FaustTemplate<GetPageQuery> = (props) => {
 	}
 
 	const pageNode = (props.data as any)?.page || {}
-	const { title, editorBlocks, featuredImage, ncPageMeta } = pageNode
+	const { title, editorBlocks, featuredImage, ncPageMeta, uri } = pageNode
 
 	// Prefer Rank Math from GraphQL (includes robots / noindex)
 	const rankMathSeo = pageNode.seo ?? null
@@ -45,12 +45,15 @@ const Page: FaustTemplate<GetPageQuery> = (props) => {
 			: null)
 
 	const hasRankMath = !!rankMathSeo
+	const siteUrl = (process.env.NEXT_PUBLIC_URL || 'https://samsverge.cc').replace(/\/$/, '')
+	const fallbackCanonical = typeof uri === 'string' ? siteUrl + uri : undefined
 
 	return (
 		<>
 			<RankMathHead
 				seo={pageSeo}
 				imageUrl={featuredImage?.node?.sourceUrl}
+				canonicalUrl={fallbackCanonical}
 			/>
 
 			<PageLayout
@@ -59,7 +62,7 @@ const Page: FaustTemplate<GetPageQuery> = (props) => {
 				pageFeaturedImageUrl={featuredImage?.node?.sourceUrl}
 				pageTitle={title}
 				generalSettings={generalSettings}
-				disableDefaultSeo={hasRankMath}
+				disableDefaultSeo={!!pageSeo}
 			>
 				<div className="nc-BgGlassmorphism absolute inset-x-0 z-[-1] flex min-h-0 overflow-hidden py-24 pl-20 md:top-10 xl:top-20">
 					<span className="block h-72 w-72 rounded-full bg-[#ef233c] opacity-10 mix-blend-multiply blur-3xl filter lg:h-96 lg:w-96"></span>
@@ -77,7 +80,7 @@ const Page: FaustTemplate<GetPageQuery> = (props) => {
 					>
 						{isGutenbergPage && (
 							<h1 className="sr-only">
-								{generalSettings?.title || title || ''}
+								{title || generalSettings?.title || ''}
 							</h1>
 						)}
 
