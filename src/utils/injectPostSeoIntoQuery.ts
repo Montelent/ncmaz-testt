@@ -101,5 +101,23 @@ export function injectPostSeoIntoQuery(document: DocumentNode): DocumentNode {
  * (Rank Math noindex/robots on WP Pages)
  */
 export function injectPageSeoIntoQuery(document: DocumentNode): DocumentNode {
-	return injectSeoOnRootField(document, 'page')
+	const withSeo = injectSeoOnRootField(document, 'page')
+	return visit(withSeo, {
+		Field(node) {
+			if (node.name.value !== 'page' || !node.selectionSet) return
+			if (node.selectionSet.selections.some(
+				(selection) =>
+					selection.kind === Kind.FIELD && selection.name.value === 'uri',
+			)) {
+				return
+			}
+			return {
+				...node,
+				selectionSet: {
+					...node.selectionSet,
+					selections: [...node.selectionSet.selections, field('uri')],
+				},
+			}
+		},
+	})
 }
