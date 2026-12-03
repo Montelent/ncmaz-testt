@@ -39,7 +39,10 @@ export const getServerSideProps: GetServerSideProps = async (ctx) => {
 			fetchPolicy: 'no-cache',
 		})
 
-		publication = data?.generalSettings?.title || publication
+		const configuredPublication = data?.generalSettings?.title || publication
+		publication = /sammy\\s*guru/i.test(configuredPublication)
+			? 'SamsVerge'
+			: configuredPublication
 		const rawLang: string = data?.generalSettings?.language || 'en'
 		lang = rawLang.split(/[-_]/)[0].toLowerCase() || 'en'
 
