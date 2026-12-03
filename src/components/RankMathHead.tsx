@@ -27,7 +27,7 @@ export type RankMathSeo = {
  * Changing domain = change that env var + redeploy — no code edit needed.
  */
 function getFrontend(): string {
-	return (process.env.NEXT_PUBLIC_URL || '').replace(/\/$/, '')
+	return (process.env.NEXT_PUBLIC_URL || 'https://samsverge.cc').replace(/\/$/, '')
 }
 
 /** WordPress / CMS origin (e.g. https://bd.samsverge.cc). */
@@ -59,15 +59,18 @@ function toFrontendUrl(url?: string | null): string | undefined {
 	try {
 		const base = new URL(frontend)
 		const u = new URL(url, frontend)
-		const sameHost =
-			u.hostname === base.hostname ||
-			u.hostname === 'www.' + base.hostname ||
-			'www.' + u.hostname === base.hostname
-		if (sameHost) {
-			// Normalize origin (https + preferred host from env)
-			return base.origin + u.pathname + u.search + u.hash
-		}
-		// Different host (old domain, bd. CMS, etc.) → public frontend
+		const backendHost = getBackend() ? new URL(getBackend()).hostname : ''
+		const ownedHosts = new Set([
+			base.hostname,
+			'www.' + base.hostname,
+			backendHost,
+			'www.' + backendHost,
+			'sammyguru.online',
+			'www.sammyguru.online',
+		])
+		// Rewrite only this site's current/legacy frontend and CMS hosts.
+		// Preserve genuine third-party URLs in citations and schema sameAs links.
+		if (!ownedHosts.has(u.hostname.toLowerCase())) return url
 		return base.origin + u.pathname + u.search + u.hash
 	} catch {
 		return url
@@ -107,7 +110,8 @@ function toFrontendSiteName(name?: string | null): string {
 		}
 	}
 
-	return out || fallback
+	if (/^sammyguru$/i.test(out) || /^sammyguru\.online$/i.test(out)) return 'SamsVerge'
+	return out || 'SamsVerge'
 }
 
 function resolveImageUrl(imageUrl?: string | null): string {
@@ -291,7 +295,7 @@ function sanitizeJsonLd(
 				.split('FEATURE_IMAGE_URL')
 				.join(realImage)
 		}
-		return finalText
+		return finalText.replace(/</g, '\\u003c')
 	} catch {
 		const trimmed = out.trim()
 		if (
@@ -301,16 +305,18 @@ function sanitizeJsonLd(
 		) {
 			return null
 		}
-		return trimmed
+		return null
 	}
 }
 
 export default function RankMathHead({
 	seo,
 	imageUrl,
+	canonicalUrl,
 }: {
 	seo?: RankMathSeo | null
 	imageUrl?: string | null
+	canonicalUrl?: string | null
 }) {
 	if (!seo) return null
 	const robotsStr = robotsToString(seo.robots)
@@ -318,16 +324,16 @@ export default function RankMathHead({
 	const nofollow = robotsStr.includes('nofollow')
 	const description =
 		seo.description?.replace(/<[^>]*>?/gm, '').trim() || undefined
-	const canonical = toFrontendUrl(seo.canonicalUrl)
+	const canonical = toFrontendUrl(seo.canonicalUrl || canonicalUrl)
 	const ogUrl = toFrontendUrl(seo.openGraph?.url) || canonical
 	const ogImage = resolveImageUrl(imageUrl || null)
-	const siteName = toFrontendSiteName(seo.openGraph?.siteName)
+	const siteName = toFrontendSiteName(seo.openGraph?.siteName) || 'SamsVerge'
 	const ogType =
 		seo.openGraph?.type === 'article' || seo.openGraph?.type === 'Article'
 			? 'article'
 			: seo.openGraph?.type === 'website'
 				? 'website'
-				: 'article'
+				: 'website'
 	const twitterCard = (seo.openGraph?.twitterMeta?.card || '').toUpperCase()
 	const extracted = extractJsonLd(seo.jsonLd?.raw || null)
 	const jsonLdFinal = extracted
