@@ -1,7 +1,7 @@
 import type { GetServerSideProps } from 'next'
 import { gql } from '@apollo/client'
 import { getApolloClient } from '@faustwp/core'
-import { SITE_URL, escapeXml, sendXml, toIso } from '@/utils/sitemap'
+import { absoluteSiteUrl, escapeXml, sendSitemapUnavailable, sendXml, toIso } from '@/utils/sitemap'
 
 export default function SitemapNews() {}
 
@@ -39,7 +39,10 @@ export const getServerSideProps: GetServerSideProps = async (ctx) => {
 			fetchPolicy: 'no-cache',
 		})
 
-		publication = data?.generalSettings?.title || publication
+		const configuredPublication = data?.generalSettings?.title || publication
+		publication = /sammy\\s*guru/i.test(configuredPublication)
+			? 'SamsVerge'
+			: configuredPublication
 		const rawLang: string = data?.generalSettings?.language || 'en'
 		lang = rawLang.split(/[-_]/)[0].toLowerCase() || 'en'
 
@@ -51,7 +54,7 @@ export const getServerSideProps: GetServerSideProps = async (ctx) => {
 			.map(
 				(p: { uri: string; title?: string | null; dateGmt: string }) =>
 					'  <url>\n' +
-					`    <loc>${escapeXml(SITE_URL + p.uri)}</loc>\n` +
+					`    <loc>${escapeXml(absoluteSiteUrl(p.uri))}</loc>\n` +
 					'    <news:news>\n' +
 					'      <news:publication>\n' +
 					`        <news:name>${escapeXml(publication)}</news:name>\n` +
@@ -65,6 +68,7 @@ export const getServerSideProps: GetServerSideProps = async (ctx) => {
 			.join('\n')
 	} catch (e) {
 		console.error('News sitemap error', e)
+		return sendSitemapUnavailable(ctx)
 	}
 
 	const xml =
@@ -74,5 +78,5 @@ export const getServerSideProps: GetServerSideProps = async (ctx) => {
 		items +
 		'\n</urlset>\n'
 
-	return sendXml(ctx, xml)
+	return sendXml(ctx, xml, 600)
 }

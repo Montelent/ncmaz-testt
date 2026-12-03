@@ -1,19 +1,25 @@
 type EntryHeaderProps = {
-  title: string;
-  date?: Date | string;
-  author?: string;
-};
+	title: string
+	date?: Date | string
+	author?: string
+}
 
 export default function EntryHeader({ title, date, author }: EntryHeaderProps) {
-  return (
-    <div className="text-center mb-10">
-      {title && <h2 className="text-3xl xl:text-4xl">{title}</h2>}
+	const parsedDate = date ? new Date(date) : null
+	const validDate =
+		parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : null
 
-      {date && author && (
-        <div className="text-sm mt-5">
-          By {author} on <time>{new Date(date).toDateString()}</time>
-        </div>
-      )}
-    </div>
-  );
+	return (
+		<div className="mb-10 text-center">
+			{title && <h1 className="text-3xl xl:text-4xl">{title}</h1>}
+			{validDate && author && (
+				<div className="mt-5 text-sm">
+					By {author} on{' '}
+					<time dateTime={validDate.toISOString()}>
+						{validDate.toDateString()}
+					</time>
+				</div>
+			)}
+		</div>
+	)
 }

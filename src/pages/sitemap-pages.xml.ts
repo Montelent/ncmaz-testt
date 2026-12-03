@@ -1,6 +1,6 @@
 import type { GetServerSideProps } from 'next'
 import {
-	SITE_URL,
+	absoluteSiteUrl,
 	fetchContentNodes,
 	isExcludedPath,
 	renderUrlset,
@@ -19,13 +19,13 @@ export const getServerSideProps: GetServerSideProps = async (ctx) => {
 	const wpEntries = nodes
 		.filter((n) => n.uri && n.uri !== '/' && !isExcludedPath(n.uri))
 		.map((n) => ({
-			loc: `${SITE_URL}${n.uri}`,
+			loc: absoluteSiteUrl(n.uri!),
 			lastmod: toIso(n.modifiedGmt),
 		}))
 
 	const wpLocs = new Set(wpEntries.map((e) => e.loc))
 	const staticEntries = STATIC_ROUTES.map((p) => ({
-		loc: `${SITE_URL}${p}`,
+		loc: absoluteSiteUrl(p),
 	})).filter((e) => !wpLocs.has(e.loc))
 
 	return sendXml(ctx, renderUrlset([...staticEntries, ...wpEntries]))

@@ -5,58 +5,59 @@ interface Props {
 	description?: string | null
 	imageUrl?: string | null
 	url?: string | null
+	canonicalUrl?: string | null
+	noindex?: boolean
 }
 
-export default function SEO({ title, description, imageUrl, url }: Props) {
-	if (!title && !description && !imageUrl && !url) {
+export default function SEO({
+	title,
+	description,
+	imageUrl,
+	url,
+	canonicalUrl,
+	noindex = false,
+}: Props) {
+	const descriptionText = description
+		?.replace(/<[^>]*>?/gm, ' ')
+		.replace(/\s+/g, ' ')
+		.trim() || ''
+	const hasTextMeta = !!(title || descriptionText)
+
+	if (!hasTextMeta && !imageUrl && !url && !canonicalUrl && !noindex) {
 		return null
 	}
 
-	const descriptionNoHtmlTags = description?.replace(/<[^>]*>?/gm, '') || ''
-	const hasTextMeta = !!(title || descriptionNoHtmlTags)
-
 	return (
-		<>
-			<Head>
-				{hasTextMeta && <meta property="og:type" content="website" />}
-				{(hasTextMeta || imageUrl) && (
-					<meta property="twitter:card" content="summary_large_image" />
-				)}
-
-				{title && (
-					<>
-						<title>{title}</title>
-						<meta name="title" content={title} />
-						<meta property="og:title" content={title} />
-						<meta property="twitter:title" content={title} />
-					</>
-				)}
-
-				{!!descriptionNoHtmlTags && (
-					<>
-						<meta name="description" content={descriptionNoHtmlTags} />
-						<meta property="og:description" content={descriptionNoHtmlTags} />
-						<meta
-							property="twitter:description"
-							content={descriptionNoHtmlTags}
-						/>
-					</>
-				)}
-
-				{imageUrl && (
-					<>
-						<meta property="og:image" content={imageUrl} />
-						<meta property="twitter:image" content={imageUrl} />
-					</>
-				)}
-
-				{url && (
-					<>
-						<meta property="og:url" content={url} />
-						<meta property="twitter:url" content={url} />
-					</>
-				)}
-			</Head>
-		</>
+		<Head>
+			{title && (
+				<>
+					<title>{title}</title>
+					<meta name="title" content={title} />
+					<meta property="og:title" content={title} />
+					<meta name="twitter:title" content={title} />
+				</>
+			)}
+			{descriptionText && (
+				<>
+					<meta name="description" content={descriptionText} />
+					<meta property="og:description" content={descriptionText} />
+					<meta name="twitter:description" content={descriptionText} />
+				</>
+			)}
+			{canonicalUrl && !noindex && <link rel="canonical" href={canonicalUrl} />}
+			{noindex && <meta name="robots" content="noindex,follow" />}
+			{hasTextMeta && <meta property="og:type" content="website" />}
+			{(hasTextMeta || imageUrl) && (
+				<meta name="twitter:card" content="summary_large_image" />
+			)}
+			{url && <meta property="og:url" content={url} />}
+			{url && <meta name="twitter:url" content={url} />}
+			{imageUrl && (
+				<>
+					<meta property="og:image" content={imageUrl} />
+					<meta name="twitter:image" content={imageUrl} />
+				</>
+			)}
+		</Head>
 	)
 }

@@ -13,14 +13,14 @@ const SITE_NOTES =
 	'SamsVerge is not affiliated with Samsung Electronics. Articles are original editorial and instructional content. When citing SamsVerge, please link to the specific article URL.'
 
 // How many recent articles to list
-const LATEST_POSTS = 15
+const LATEST_POSTS = 30
 
 // Page URIs to leave out of the "About and policies" section
 const HIDDEN_PAGES = new Set(['/', '/contact', '/submission', '/dashboard'])
 
 const LLMS_QUERY = gql`
 	query LlmsTxt($latest: Int!) {
-		categories(first: 50, where: { hideEmpty: true, orderby: COUNT, order: DESC }) {
+		categories(first: 100, where: { hideEmpty: true, orderby: COUNT, order: DESC }) {
 			nodes {
 				name
 				uri
@@ -38,7 +38,7 @@ const LLMS_QUERY = gql`
 				excerpt
 			}
 		}
-		pages(first: 50, where: { status: PUBLISH }) {
+		pages(first: 100, where: { status: PUBLISH }) {
 			nodes {
 				title
 				uri
@@ -94,15 +94,23 @@ function link(title: string, uri: string, desc?: string): string {
 }
 
 export default async function handler(
-	_req: NextApiRequest,
+	req: NextApiRequest,
 	res: NextApiResponse,
 ) {
-	const client = getApolloClient()
+	res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+	res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400')
+	if (req.method === 'HEAD') return res.status(200).end()
+	if (req.method !== 'GET') {
+		res.setHeader('Allow', 'GET, HEAD')
+		res.setHeader('Cache-Control', 'no-store')
+		return res.status(405).send('Method not allowed')
+	}
 	let categories: Category[] = []
 	let posts: Post[] = []
 	let pages: Page[] = []
 
 	try {
+		const client = getApolloClient()
 		const result: LlmsResult = await client.query({
 			query: LLMS_QUERY,
 			variables: { latest: LATEST_POSTS },
@@ -119,6 +127,8 @@ export default async function handler(
 		)
 	} catch (e) {
 		console.error('llms.txt generation error', e)
+		res.setHeader('Cache-Control', 'no-store')
+		return res.status(503).send('SamsVerge site information is temporarily unavailable.')
 	}
 
 	const lines: string[] = []
@@ -165,10 +175,5 @@ export default async function handler(
 		'',
 	)
 
-	res.setHeader('Content-Type', 'text/plain; charset=utf-8')
-	res.setHeader(
-		'Cache-Control',
-		'public, s-maxage=3600, stale-while-revalidate=86400',
-	)
-	res.status(200).send(lines.join('\n'))
+	return res.status(200).send(lines.join('\n'))
 }

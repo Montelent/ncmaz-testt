@@ -71,7 +71,7 @@ const Component: FaustTemplate<GetPostSiglePageQuery> = (props) => {
 
 	const _post: any = props.data?.post || {}
 
-	const siteUrl = (process.env.NEXT_PUBLIC_URL || '').replace(/\/$/, '')
+	const siteUrl = (process.env.NEXT_PUBLIC_URL || 'https://samsverge.cc').replace(/\/$/, '')
 	const postUri = typeof _post.uri === 'string' ? _post.uri : ''
 	const fallbackCanonical =
 		siteUrl && postUri ? siteUrl + postUri : null
@@ -195,7 +195,7 @@ const Component: FaustTemplate<GetPostSiglePageQuery> = (props) => {
 
 	return (
 		<>
-			<RankMathHead seo={rankMathSeo} imageUrl={imageUrl} />
+			<RankMathHead seo={rankMathSeo} imageUrl={imageUrl} canonicalUrl={fallbackCanonical} />
 
 			<PageLayout
 				headerMenuItems={props.data?.primaryMenuItems?.nodes || []}

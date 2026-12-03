@@ -6,6 +6,14 @@ export const SITE_URL = (
 	process.env.NEXT_PUBLIC_URL || 'https://samsverge.cc'
 ).replace(/\/$/, '')
 
+/** Build absolute URLs in the same trailing-slash format as Next.js routing. */
+export function absoluteSiteUrl(uri: string): string {
+	const path = uri.startsWith('/') ? uri : '/' + uri
+	const cleanPath = path.split(/[?#]/)[0] || '/'
+	const normalizedPath = cleanPath === '/' ? '/' : cleanPath.replace(/\/+$/, '') + '/'
+	return SITE_URL + normalizedPath
+}
+
 // Paths that must never appear in a sitemap (private / app / demo areas)
 const EXCLUDED_PREFIXES = [
 	'/submission',
@@ -109,11 +117,12 @@ export function renderSitemapIndex(
 export function sendXml(
 	ctx: GetServerSidePropsContext,
 	xml: string,
+	cacheSeconds = 3600,
 ): { props: Record<string, never> } {
 	ctx.res.setHeader('Content-Type', 'application/xml; charset=utf-8')
 	ctx.res.setHeader(
 		'Cache-Control',
-		'public, s-maxage=600, stale-while-revalidate=86400',
+		`public, s-maxage=${cacheSeconds}, stale-while-revalidate=86400`,
 	)
 	// Help browsers show the site favicon on pure-XML sitemap views
 	// (no HTML <head>, so <link rel="icon"> is not available).
@@ -123,6 +132,16 @@ export function sendXml(
 	)
 	ctx.res.write(xml)
 	ctx.res.end()
+	return { props: {} }
+}
+
+export function sendSitemapUnavailable(
+	ctx: GetServerSidePropsContext,
+): { props: Record<string, never> } {
+	ctx.res.statusCode = 503
+	ctx.res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+	ctx.res.setHeader('Cache-Control', 'no-store')
+	ctx.res.end('Sitemap temporarily unavailable')
 	return { props: {} }
 }
 
@@ -180,7 +199,11 @@ export async function fetchContentNodes(
 		if (!conn) break
 		all.push(...(conn.nodes || []))
 		if (!conn.pageInfo?.hasNextPage) break
-		after = conn.pageInfo.endCursor ?? null
+		const nextCursor = conn.pageInfo.endCursor ?? null
+		if (!nextCursor || nextCursor === after) {
+			throw new Error('Sitemap pagination did not return a new cursor')
+		}
+		after = nextCursor
 	}
 
 	return all
