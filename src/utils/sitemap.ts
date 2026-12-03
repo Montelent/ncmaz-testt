@@ -199,7 +199,11 @@ export async function fetchContentNodes(
 		if (!conn) break
 		all.push(...(conn.nodes || []))
 		if (!conn.pageInfo?.hasNextPage) break
-		after = conn.pageInfo.endCursor ?? null
+		const nextCursor = conn.pageInfo.endCursor ?? null
+		if (!nextCursor || nextCursor === after) {
+			throw new Error('Sitemap pagination did not return a new cursor')
+		}
+		after = nextCursor
 	}
 
 	return all
