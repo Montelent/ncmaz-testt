@@ -2,10 +2,11 @@ import type { GetServerSideProps } from 'next'
 import { gql } from '@apollo/client'
 import { getApolloClient } from '@faustwp/core'
 import {
-	SITE_URL,
+	absoluteSiteUrl,
 	isExcludedPath,
 	renderUrlset,
 	sendXml,
+	sendSitemapUnavailable,
 } from '@/utils/sitemap'
 
 export default function SitemapCategories() {}
@@ -56,11 +57,12 @@ export const getServerSideProps: GetServerSideProps = async (ctx) => {
 		}
 	} catch (e) {
 		console.error('Category sitemap error', e)
+		return sendSitemapUnavailable(ctx)
 	}
 
 	const entries = uris
 		.filter((u) => !isExcludedPath(u))
-		.map((u) => ({ loc: `${SITE_URL}${u}` }))
+		.map((u) => ({ loc: absoluteSiteUrl(u) }))
 
 	return sendXml(ctx, renderUrlset(entries))
 }
